@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulator P4</title>
+<style>
+/* Simulatorul P4: redă dimineața 07:00–09:00 pe cele 15 linii, cu cursele alese de controllerul
+   vostru în fiecare fereastră de 15 minute. Datele vin din date.js (window.P4SIM). */
+:root {
+  color-scheme: dark;
+  --bg: #0d1117; --panel: #151b23; --rule: #263040; --ink: #e8edf3; --muted: #8b98a9;
+  --gol: #5b8def; --bun: #3fd27f; --plin: #f2c14e; --peste: #ff4d5e; --inchis: #555f6d;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, sans-serif; }
+header { padding: 16px 20px 8px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+h1 { margin: 0; font-size: 22px; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 80ch; }
+code { background: #1c2430; padding: 1px 5px; border-radius: 4px; }
+.stat { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.stat b { color: var(--ink); font-weight: 600; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.bar label { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+button { background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 7px; padding: 6px 12px; cursor: pointer; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 12px; padding: 0 20px 20px; }
+@media (max-width: 1050px) { main { grid-template-columns: 1fr; } }
+.col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; min-width: 0; }
+.card h2 { margin: 0 0 6px; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; }
+.card h2 span { color: var(--muted); font-weight: 400; font-size: 12px; }
+.sub { color: var(--muted); font-size: 12px; margin: 0 0 8px; }
+.stage { position: relative; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: #0a0e13; }
+#map { display: block; width: 100%; height: min(76vh, 720px); cursor: grab; touch-action: none; }
+#ceas { position: absolute; left: 12px; top: 10px; font: 600 20px ui-monospace, monospace; color: var(--plin); pointer-events: none; }
+#tip { position: absolute; display: none; pointer-events: none; background: #0d1117ee; border: 1px solid var(--rule); border-radius: 6px; padding: 4px 8px; font-size: 12px; }
+#bare { height: 360px; }
+#log { font: 12px/1.5 ui-monospace, monospace; color: var(--muted); max-height: 220px; overflow: auto; }
+.leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+.leg i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 5px; }
+.banner { margin: 0 20px 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid #ff5d6c; background: #2a1418; color: #ffd6da; font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; display: none; }
+.banner b { font-family: system-ui; font-size: 14px; color: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Simulator P4: transportul public, 07:00–09:00</h1>
+    <p id="desc">Rulați <code>python arata.py 1</code> sau <code>python arata.py 2</code> din folderul proiectului.</p>
+    <div class="stat" id="stat"></div>
+  </div>
+  <div class="bar">
+    <button id="play">▶ Pornește</button>
+    <label>ora <input id="timp" type="range" min="0" max="120" step="0.5" value="0"></label>
+    <label>viteza <input id="speed" type="range" min="1" max="30" value="6"></label>
+  </div>
+</header>
+<div class="banner" id="banner"></div>
+<main>
+  <div class="stage">
+    <canvas id="map"></canvas>
+    <div id="ceas"></div>
+    <div id="tip"></div>
+  </div>
+  <aside class="col">
+    <div class="card">
+      <h2>Gradul de încărcare <span id="fer"></span></h2>
+      <p class="sub">pe fiecare linie, în fereastra curentă; liniile verticale: 30% și 85%. Numărul din dreapta: curse pe sens în 15 minute (și diferența față de orarul real S0).</p>
+      <canvas id="bare"></canvas>
+      <div class="leg"><span><i style="background:var(--gol)"></i>sub 30%</span><span><i style="background:var(--bun)"></i>30–85%</span><span><i style="background:var(--plin)"></i>85–100%</span><span><i style="background:var(--peste)"></i>peste 100%</span><span><i style="background:var(--inchis)"></i>închisă</span></div>
+    </div>
+    <div class="card"><h2>Deciziile controllerului</h2><p class="sub">la sfârșitul fiecărei ferestre, pentru fereastra următoare</p><div id="log"></div></div>
+  </aside>
+</main>
+
+<script src="../sablon/date_harta.js"></script>
+<script src="date.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+let versiuneIncarcata = null;
+async function verificaVersiunea() {
+  try {
+    const r = await fetch("versiune.json?ts=" + Date.now(), { cache: "no-store" });
+    const v = await r.json();
+    if (versiuneIncarcata === null) { versiuneIncarcata = v.versiune; if (v.eroare) arataEroare(v.eroare); }
+    else if (v.versiune !== versiuneIncarcata) location.reload();
+  } catch (e) { }
+}
+function arataEroare(text) { const b = $("#banner"); b.style.display = "block"; b.innerHTML = "<b>Simularea nu a rulat</b>\n" + text.replace(/[&<]/g, c => c === "&" ? "&amp;" : "&lt;"); }
+setInterval(verificaVersiunea, 1500); verificaVersiunea();
+if (!window.P4SIM) throw new Error("încă nu există date: rulați python arata.py 1");
+
+const D = window.P4SIM, L = D.linii, F = D.ferestre, NW = F.length, H = window.HARTA;
+const C = {}; for (const n of ["gol", "bun", "plin", "peste", "inchis", "muted"]) C[n] = getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim();
+const culoare = lf => lf === null || lf === undefined ? C.inchis : lf < 0.3 ? C.gol : lf < 0.85 ? C.bun : lf <= 1 ? C.plin : C.peste;
+const COS = Math.cos(45.75 * Math.PI / 180), proj = (lo, la) => [lo * COS, -la];
+for (const l of L) { l.P = l.forma.map(([lo, la]) => proj(lo, la)); l.cum = [0]; for (let k = 1; k < l.P.length; k++) l.cum.push(l.cum[k - 1] + Math.hypot(l.P[k][0] - l.P[k - 1][0], l.P[k][1] - l.P[k - 1][1])); }
+const cv = $("#map"), cx = cv.getContext("2d");
+let W, Ht, dpr, view;
+function fit() {
+  dpr = window.devicePixelRatio || 1; W = cv.clientWidth; Ht = cv.clientHeight; cv.width = W * dpr; cv.height = Ht * dpr;
+  if (view) return;
+  const pts = L.flatMap(l => l.P), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const s = 0.94 * Math.min(W / (x1 - x0), Ht / (y1 - y0));
+  view = { s, tx: (W - s * (x1 - x0)) / 2 - s * x0, ty: (Ht - s * (y1 - y0)) / 2 - s * y0 };
+}
+const X = x => x * view.s + view.tx, Y = y => y * view.s + view.ty;
+function punct(l, f) {                     // punctul de la fracția f din lungimea traseului
+  const d = f * l.cum[l.cum.length - 1];
+  let k = 1; while (k < l.cum.length - 1 && l.cum[k] < d) k++;
+  const a = l.P[k - 1], b = l.P[k], u = (d - l.cum[k - 1]) / ((l.cum[k] - l.cum[k - 1]) || 1);
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+}
+
+let t = 0, playing = false;                 // t = minute de la 07:00
+const fereastra = () => Math.min(NW - 1, Math.floor(t / 15));
+function deseneaza() {
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = "#0a0e13"; cx.fillRect(0, 0, W, Ht);
+  if (H) {
+    for (const c of H.cartiere) { cx.beginPath(); c.inel.forEach(([lo, la], k) => { const [x, y] = proj(lo, la); k ? cx.lineTo(X(x), Y(y)) : cx.moveTo(X(x), Y(y)); }); cx.closePath(); cx.fillStyle = c.acces_slab ? "#f2c14e18" : "#ffffff05"; cx.fill(); cx.strokeStyle = c.acces_slab ? "#f2c14e55" : "#ffffff10"; cx.lineWidth = 1; cx.stroke(); }
+    cx.strokeStyle = "#1c2531"; cx.lineWidth = 0.8; cx.beginPath();
+    for (const [i, j] of H.muchii) { const a = proj(...H.noduri[i]), b = proj(...H.noduri[j]); cx.moveTo(X(a[0]), Y(a[1])); cx.lineTo(X(b[0]), Y(b[1])); } cx.stroke();
+  }
+  const w = fereastra(), f = F[w];
+  cx.lineCap = "round"; cx.lineJoin = "round";
+  for (const l of L) {                       // traseele, colorate după încărcare
+    const lf = f.incarcare[l.id], inchisa = f.inchise.includes(l.id);
+    cx.strokeStyle = inchisa ? C.inchis : culoare(lf); cx.globalAlpha = inchisa ? 0.5 : 0.55; cx.lineWidth = 4; cx.setLineDash(inchisa ? [4, 6] : []);
+    cx.beginPath(); l.P.forEach(([x, y], k) => k ? cx.lineTo(X(x), Y(y)) : cx.moveTo(X(x), Y(y))); cx.stroke();
+  }
+  cx.globalAlpha = 1; cx.setLineDash([]);
+  for (const l of L) {                       // vehiculele: distanțate cu intervalul ferestrei curente
+    const curse = f.curse[l.id];
+    if (!curse || f.inchise.includes(l.id)) continue;
+    const interval = 15 / curse, parcurs = l.durata_min, n = Math.max(1, Math.round(parcurs / interval));
+    cx.fillStyle = culoare(f.incarcare[l.id]);
+    for (let k = 0; k < n; k++) {
+      const fr = (((t - k * interval) / parcurs) % 1 + 1) % 1, [x, y] = punct(l, fr);
+      cx.beginPath(); cx.arc(X(x), Y(y), l.mod === "tramvai" ? 5.5 : 4.5, 0, 7); cx.fill(); cx.strokeStyle = "#0a0e13"; cx.lineWidth = 1.5; cx.stroke();
+    }
+    const [lx, ly] = l.P[0]; cx.fillStyle = "#e8edf3"; cx.font = "600 11px system-ui"; cx.fillText(l.nume, X(lx) + 6, Y(ly) - 6);
+  }
+}
+
+/* ------------------------------------------------------------------ bare și jurnal */
+function bare() {
+  const c = $("#bare"), g = c.getContext("2d"), w = c.clientWidth, h = c.clientHeight;
+  c.width = w * dpr; c.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const fw = F[fereastra()], ord = [...L].sort((a, b) => (fw.incarcare[b.id] ?? -1) - (fw.incarcare[a.id] ?? -1));
+  const L0 = 78, R0 = 64, rh = (h - 10) / ord.length, maxv = 2.0, Xb = v => L0 + (w - L0 - R0) * Math.min(v, maxv) / maxv;
+  g.font = "11px system-ui";
+  for (const v of [0.3, 0.85, 1.0]) { g.strokeStyle = v === 1 ? "#ffffff55" : "#ffffff30"; g.setLineDash(v === 1 ? [] : [3, 3]); g.beginPath(); g.moveTo(Xb(v), 0); g.lineTo(Xb(v), h - 8); g.stroke(); }
+  g.setLineDash([]);
+  ord.forEach((l, k) => {
+    const lf = fw.incarcare[l.id], y = 4 + k * rh, inch = fw.inchise.includes(l.id);
+    g.fillStyle = "#c9d1db"; g.textAlign = "right"; g.fillText(`${l.nume} ${l.mod.slice(0, 4)}.`, L0 - 6, y + rh * 0.65);
+    g.fillStyle = inch ? C.inchis : culoare(lf); g.fillRect(L0, y + 2, inch ? 6 : Math.max(2, Xb(lf ?? 0) - L0), rh - 5);
+    g.textAlign = "left"; g.fillStyle = "#c9d1db";
+    if (!inch && lf !== null) g.fillText(`${Math.round(100 * lf)}%`, Math.min(Xb(lf) + 4, w - R0 - 30), y + rh * 0.65);
+    const d = fw.curse[l.id] - D.s0[l.id];
+    g.fillStyle = Math.abs(d) < 1e-6 ? C.muted : d > 0 ? C.bun : C.gol; g.textAlign = "right";
+    g.fillText(inch ? "închisă" : `${fw.curse[l.id].toFixed(2)}${Math.abs(d) < 1e-6 ? "" : (d > 0 ? " +" : " ") + d.toFixed(2)}`, w - 2, y + rh * 0.65);
+  });
+}
+function jurnal() {
+  const log = $("#log"), w = fereastra(); log.textContent = "";
+  for (const e of D.decizii) if (e.w < w) { const d = document.createElement("div"); d.textContent = `${e.ora}: ${e.text}`; log.prepend(d); }
+  for (const e of D.evenimente) if (e.w <= w) { const d = document.createElement("div"); d.style.color = "#f2a541"; d.textContent = `${e.ora}: ${e.text}`; log.prepend(d); }
+}
+let ultimaFereastra = -1;
+function actualizeaza() {
+  deseneaza();
+  const w = fereastra();
+  if (w !== ultimaFereastra) { ultimaFereastra = w; bare(); jurnal(); }
+  const m = 7 * 60 + t; $("#ceas").textContent = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(Math.floor(m % 60)).padStart(2, "0")}`;
+  $("#fer").textContent = `fereastra ${w} (${F[w].ora})`;
+}
+
+/* ------------------------------------------------------------------ interacțiunea */
+let drag = null, last = 0;
+cv.addEventListener("wheel", e => { e.preventDefault(); const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = Math.exp(-e.deltaY * 0.0015);
+  view.tx = mx - (mx - view.tx) * k; view.ty = my - (my - view.ty) * k; view.s *= k; }, { passive: false });
+cv.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointerup", () => drag = null);
+cv.addEventListener("pointermove", e => {
+  if (drag) { view.tx = drag.tx + e.clientX - drag.x; view.ty = drag.ty + e.clientY - drag.y; return; }
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, f = F[fereastra()];
+  let best = null, bd = 8;
+  for (const l of L) for (const [x, y] of l.P) { const d = Math.hypot(X(x) - mx, Y(y) - my); if (d < bd) { bd = d; best = l; } }
+  const tip = $("#tip");
+  if (!best) { tip.style.display = "none"; return; }
+  tip.style.display = "block"; tip.style.left = mx + 12 + "px"; tip.style.top = my + 12 + "px";
+  const lf = f.incarcare[best.id];
+  tip.textContent = `linia ${best.nume} (${best.mod}) · ${lf == null ? "închisă" : Math.round(100 * lf) + "% încărcare"} · interval ${(15 / f.curse[best.id]).toFixed(1)} min`;
+});
+function cadru(ts) {
+  const dt = Math.min(0.1, (ts - last) / 1000); last = ts;
+  if (playing) { t += dt * +$("#speed").value / 2; if (t >= 120) { t = 120; playing = false; $("#play").textContent = "▶ Pornește"; } $("#timp").value = t; }
+  actualizeaza();
+  requestAnimationFrame(cadru);
+}
+$("#play").onclick = () => { if (t >= 120) t = 0; playing = !playing; $("#play").textContent = playing ? "❚❚ Pauză" : "▶ Pornește"; };
+$("#timp").oninput = e => { t = +e.target.value; };
+$("#desc").textContent = D.descriere;
+$("#stat").innerHTML = Object.entries(D.metrici || {}).map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join("");
+addEventListener("resize", () => { fit(); ultimaFereastra = -1; });
+fit(); playing = true; $("#play").textContent = "❚❚ Pauză";
+requestAnimationFrame(cadru);
+</script>
+</body>
+</html>

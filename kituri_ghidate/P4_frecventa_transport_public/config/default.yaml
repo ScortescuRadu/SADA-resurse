@@ -1,0 +1,96 @@
+# Configurația implicită pentru P4. Valorile marcate „exemplu” se revăd și se justifică în raport.
+
+experiment:
+  runner: "sada.p4.experiments:run_one"
+  base_seed: 4000
+  n_runs: 20
+
+gtfs:
+  mdb_id: mdb-2868           # feed-ul din Mobility Database indicat în fișă
+  dir: data/raw/gtfs         # unde se dezarhivează (sau folderul din pachet)
+  date: "2026-10-14"         # o zi lucrătoare din perioada de valabilitate a feed-ului
+  window: ["07:00:00", "09:00:00"]
+  # 15 linii: 4 de tramvai, 4 de troleibuz, 7 de autobuz (cele mai frecvente, plus 13 și 21 spre periferie)
+  routes: ["1", "2", "7", "9", "11", "14", "15", "17", "33", "40", "5c", "E1", "E7", "13", "21"]
+  layover_min: block         # întoarcerea la capăt măsurată din block_id, pe linie (mediană); sau un număr de minute
+
+data:                                    # data/p4_gtfs/ e construit de scripts/build_dataset.py (pachetul nu era disponibil)
+  s0: data/s0.csv                        # produs de scripts/baseline_s0.py
+  loads: data/p4_gtfs/incarcari.csv      # încărcările pe linie și fereastră (model de cerere)
+  capacities: data/p4_gtfs/capacitati.csv
+  weak_zones: data/p4_gtfs/zone_acces_slab.geojson
+  zones: data/p4_gtfs/zone.geojson       # cartierele (OSM place), cu populația
+  population: data/p4_gtfs/populatie_grila.csv   # grila de 200 m cu populația estimată
+  stop_routes: data/p4_gtfs/statii_linii.csv     # stațiile fiecărei linii (toate liniile urbane) și intervalul S0
+
+controller:
+  window_min: 15
+  overload: 0.85             # peste 85% încărcare -> supraaglomerat
+  underuse: 0.30             # sub 30% -> subutilizat
+  max_headway_min: 20        # niciun interval peste atât (exemplu)
+  coverage_radius_m: 400
+  coverage_headway_min: 20
+
+allocation:                # funcția de cost, comună regulii (evaluare) și alocării (GA / exact)
+  load_cv: 0.25              # variația încărcării între cursele aceleiași ferestre (gruparea vehiculelor)
+  w_crowd: 15                # un pasager peste capacitate costă cât 15 minute de așteptare (ipoteză; sensibilitate)
+  max_factor: 3.0            # cel mult triplul curselor din S0 pe o linie (capacitatea capetelor; sensibilitate)
+  rule_step_per_hour: 1      # regula mută o cursă pe oră și pe sens, pe decizie
+
+ga:
+  pop: 50
+  gens: 60
+  tournament: 3
+  p_mut: 0.3
+
+simulation:
+  poisson: true              # pasagerii realizați: Poisson în jurul modelului de cerere
+
+scenarios:
+  s0_normal:        {}
+  inchidere_linie:  {line_closure: {route: R_TV_2, from: "07:30:00", release_vehicles: true}}   # tramvaiul 2; vehiculele rămân pe celelalte linii de tramvai
+  cerere_zona_20:   {demand_increase: {zone: "Complexul Studențesc", factor: 1.2, from: "07:45:00"}}
+
+variants:
+  orar_fix:      {controller: fixed}
+  regula:        {controller: rule}
+  alg_genetic:   {controller: ga}                                   # prognoza = ultima fereastră (reactiv)
+  ga_predictiv:  {controller: ga, params: {forecast: profile, change_penalty: 5}}   # v2: prognoză cu profilul istoric + stabilitate
+  optim_exact:   {controller: ga, params: {forecast: profile, change_penalty: 5, solver: exact}}   # v2: optimul (MILP) cu aceeași prognoză
+  oracol:        {controller: ga, params: {forecast: oracle, solver: exact}}       # limita superioară: cererea viitoare cunoscută
+
+report:                    # pentru scripts/report_numbers.py
+  baseline: orar_fix
+  adaptive: [regula, alg_genetic, ga_predictiv, optim_exact, oracol]
+
+figures:
+  metrics:
+    - {name: overcrowded_trip_pct, label: "Curse cu încărcare peste 100%", unit: "%", better: lower}
+    - {name: mean_wait_min, label: "Timp mediu de așteptare", unit: "min", decimals: 2, better: lower}
+    - {name: vehicle_hours, label: "Ore-vehicul consumate", unit: "h", better: lower}
+    - {name: coverage_pct, label: "Populație acoperită (400 m, ≤20 min)", unit: "%", better: higher}
+    - {name: crowded_pax_pct, label: "Pasageri peste capacitate", unit: "%", decimals: 2, better: lower}
+    - {name: weak_coverage_pct, label: "Acoperire în zonele cu acces slab", unit: "%", better: higher}
+    - {name: decision_ms, label: "Timp de calcul pe decizie", unit: "ms", better: lower}
+
+env:
+  required_modules: [pyproj]
+  expected_files: [data/raw/gtfs/stops.txt, data/p4_gtfs, data/s0.csv]
+
+dataset:                     # scripts/build_dataset.py (în locul pachetului p4_gtfs/)
+  center: [45.7537, 21.2257] # Piața Victoriei
+  dist_m: 6500               # raza zonei pentru populație (orașul Timișoara)
+  cell_m: 200                # grila de populație
+  m2_per_person: 30          # suprafață desfășurată locuibilă pe locuitor (estimare)
+  zone_min_pop: 1500         # cartierele mai mici se ignoră
+  n_weak_zones: 6
+  min_trips_urban: 4         # liniile cu cel puțin 4 curse în fereastră (2 pe sens) intră în acoperire
+  capacities:                # locuri (șezut + în picioare, 4 pers/m²) pe vehicul; ipoteze din fișele tehnice tipice
+    - {mode: tramvai, capacity: 180, note: "Tatra KT4 cuplat / Imperio, ~160-200"}
+    - {mode: troleibuz, capacity: 100, note: "Solaris Trollino 12 m, ~90-110"}
+    - {mode: autobuz, capacity: 100, note: "autobuz standard 12 m, ~90-105 (articulatele ~150)"}
+  target_peak_load: 0.70     # calibrarea modelului de cerere: gradul de încărcare mediu la vârf în S0
+  mean_ride_min: 12          # durata medie a unei călătorii (ipoteză) -> partea din îmbarcări aflată în secțiunea de vârf
+  attractiveness_sigma: 0.25 # variația atractivității liniilor, necaptată de populația rezidențială
+  profile: [0.80, 0.95, 1.10, 1.20, 1.15, 1.00, 0.90, 0.85]   # vârful dimineții, 07:00-09:00
+  seed: 4
