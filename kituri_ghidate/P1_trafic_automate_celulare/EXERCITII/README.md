@@ -52,3 +52,43 @@ Din rezultatele astea scrieți raportul (vedeți `raport/`).
 | `python arata.py 2 --seed 6` | altă rulare (alt seed = altă cerere aleatoare) |
 
 Pe pagină: drumul văzut de sus (fiecare dreptunghi e o mașină, colorată după viteză), banda colorată de sub drum cu regula de pe fiecare tronson, diagrama spațiu-timp, densitatea și viteza pe tronsoane și jurnalul cu deciziile controllerului. Butonul ▶ pornește și oprește animația, bara „pas” mută timpul.
+
+## Cum e construit proiectul
+
+Nu trebuie să citiți tot codul ca să scrieți exercițiile. Pentru raport și prezentare trebuie însă să puteți explica cum merge proiectul cap-coadă. Harta de mai jos vă spune unde să vă uitați.
+
+**O rulare** (`simulate` din `src/sada/p1/experiments.py`), pas cu pas:
+
+```mermaid
+flowchart LR
+    C["Corridor.step()<br/>schimbarea benzii, apoi<br/>vitezele din EX. 1, mișcarea<br/>(corridor.py, nasch.py)"] -->|la fiecare 30 s| M["M: monitor<br/>densitate și viteză<br/>pe tronsoane"]
+    M --> A["A: analyze<br/>regimul fiecărui tronson<br/>next_regime = EX. 2"]
+    A --> P["P: plan<br/>regula și vmax pe tronson<br/>desired_settings = EX. 2"]
+    P --> E["E: execute<br/>set_rule, set_vmax"]
+    E --> C
+```
+
+La fiecare pas de timp, (o secundă simulată), coridorul avansează: intră mașini, incidentul blochează o bandă cât e activ, mașinile schimbă banda și se mișcă după regula tronsonului lor. La fiecare 30 de secunde simulate, controllerul se uită la ultima fereastră și poate schimba regula sau limita de viteză pe tronsoane, fără să oprească simularea.
+
+**Fișierele temei** (`src/sada/p1/`):
+
+| Fișierul | Ce face | Unde stă în MAPE-K |
+|---|---|---|
+| `nasch.py` | **`nasch_velocities` e exercițiul 1**: vitezele noi după regula NaSch, VDR sau slow-to-start. `RingRoad` e un inel închis pe care se testează regulile și se face diagrama fundamentală | sistemul gestionat |
+| `corridor.py` | `Corridor`: coridorul deschis cu 2–3 benzi, intrarea și ieșirea, schimbarea benzii, incidentul (`block`), tronsoanele de măsurare. Cheamă `nasch_velocities` o dată pe pas, pentru toate mașinile deodată, fiecare cu regula și `vmax` ale tronsonului pe care se află. `set_rule` și `set_vmax` sunt „mânerele” prin care controllerul îl schimbă | sistemul gestionat; senzorii (`segment_measurements`) și actuatorii |
+| `controller.py` | **`next_regime` și `desired_settings` sunt exercițiul 2**. `TrafficController` le folosește: `monitor`, `analyze`, `plan`, `execute` sunt gata. În `k.state` ține regimul, regula și `vmax` curente ale fiecărui tronson | M, **A**, **P**, E, K |
+| `fundamental.py` | diagrama fundamentală (debit în funcție de densitate) pe `RingRoad` | analiză |
+| `experiments.py` | o rulare: construiește coridorul și controllerul variantei (`make_controller`), aplică incidentul sau creșterea fluxului, simulează și calculează metricile (timp de parcurs, debit, timpul de revenire) | bucla din diagramă |
+| `sumo_tools.py` | referința SUMO: găsește programele, scrie detectoarele, rulează prin TraCI | validare |
+
+Variantele din config aleg controllerul: `fix_nasch`, `fix_vdr`, `fix_sts` (aceeași regulă peste tot, fără controller, deci doar exercițiul 1), `adaptiv` și `adaptiv_vsl` (cu `TrafficController`, deci cu ambele exerciții).
+
+**Fișierele comune** (aceleași la toate temele, în `src/sada/`):
+
+| Fișierul | Ce face |
+|---|---|
+| `mapek.py` | clasa de bază `Controller`: `step()` apelează, în ordine, `monitor` → `analyze` → `plan` → `execute`. Ce întoarce o etapă primește următoarea. Dacă `plan` întoarce `None`, nu se execută nimic. `self.k` e cunoașterea (K): `k.config` (parametrii), `k.state` (memoria între pași), `k.history` (deciziile luate), scrise și în jurnalul `results/logs/*.jsonl` |
+| `config.py` | citește `config/default.yaml`, cu suprascrieri din linia de comandă |
+| `experiment.py` | rulează grila scenarii × variante × seed-uri (o folosește `scripts/run_all.py`) |
+| `stats.py`, `statistica_pereche.py` | statistica pentru raport: medii, intervale de încredere, comparații pe seed, corecția Holm |
+| `plotting.py`, `timeline.py` | stilul figurilor și figura „adaptarea în timp” din jurnalul controllerului |

@@ -54,3 +54,46 @@ Lista perechilor (`data/od_pairs.csv`) e deja făcută. Dacă o refaceți cu `py
 | `python arata.py 2 --scenariu rauri` | alt defect: `rauri` (podurile), `central`, `aleator`, `tintit` |
 
 Pe pagină: străzile căzute cu roșu, rutele perechilor afectate colorate după nivelul care le-a salvat, originile rămase fără serviciu cu ×, graficul perechilor servite pe cicluri și jurnalul buclei MAPE-K.
+
+## Cum e construit proiectul
+
+Nu trebuie să citiți tot codul ca să scrieți exercițiile. Pentru raport și prezentare trebuie însă să puteți explica cum merge proiectul cap-coadă. Harta de mai jos vă spune unde să vă uitați.
+
+**O rulare** (`simulate` din `src/sada/p3/experiments.py`): întâi se pregătesc rutele, apoi rețeaua se avariază ciclu cu ciclu.
+
+```mermaid
+flowchart LR
+    PRE["înainte de defecte:<br/>ruta principală + rezerva<br/>pentru fiecare pereche<br/>routes.precompute = EX. 1"] --> F
+    F["NetworkState.fail<br/>cad străzile din<br/>faza curentă"] --> M["M: monitor<br/>străzile căzute nou,<br/>componentele"]
+    M --> A["A: analyze<br/>nivelul 1: ce perechi<br/>trec pe ele (index invers)"]
+    A --> P["P: plan<br/>decide_pair = EX. 2:<br/>rezervă, drum nou, așteptare"]
+    P --> E["E: execute<br/>rutele noi, încărcarea<br/>străzilor, indexul"]
+    E -->|ciclul următor| F
+```
+
+Rutele de rezervă se calculează o singură dată, înainte de defecte, cu funcțiile din exercițiul 1. Apoi, la fiecare ciclu, cade o fază a defectului (de exemplu, zona inundată se extinde), iar controllerul găsește perechile afectate și decide, pereche cu pereche, cum le repară. După fiecare ciclu se numără perechile care mai au un drum valid.
+
+**Fișierele temei** (`src/sada/p3/`):
+
+| Fișierul | Ce face | Unde stă în MAPE-K |
+|---|---|---|
+| `graph_io.py` | citește rețeaua de străzi (GraphML), o verifică, păstrează componenta cea mai mare | datele de intrare |
+| `od.py` | perechile origine–destinație (eșantionare, salvare, citire), cu cele spre spitale marcate prioritare | datele de intrare |
+| `routes.py` | **`blocked_edges` și `backup_route` sunt exercițiul 1.** `primary_route`, `least_shared_route`, `disjoint_pair` (Suurballe) și `precompute` (care cheamă `backup_route` pentru fiecare pereche) sunt gata | K: rutele precalculate |
+| `failures.py` | defectele: aleatoare, țintite după importanța străzii, în grup (inundația, podurile), pe faze | perturbările |
+| `recovery.py` | `NetworkState`: rețeaua cu străzile căzute marcate și ruta curentă a fiecărei perechi. `HierarchicalRecovery`: `monitor`, `analyze`, `plan`, `execute` sunt gata. **`decide_pair` e exercițiul 2**, iar `plan` îl cheamă pentru fiecare pereche afectată | sistemul gestionat; M, A, **P**, E, K |
+| `metrics.py` | conectivitatea și costul de parcurs pe perechi | metrică |
+| `experiments.py` | o rulare: rețeaua, perechile, rutele precalculate, programul defectelor, controllerul variantei, ciclurile și metricile (perechi servite, spre spitale, timpul de revenire) | bucla din diagramă |
+| `ca.py`, `loops.py`, `verificare_golly.py` | partea a doua a temei (GHID.md, pasul 7): automatul celular cu bucla Langton sau Byl, care se autoreplică, și perturbările ei | separat de bucla MAPE-K |
+
+Variantele din config aleg controllerul: `fara_recuperare` (fără controller, dar cu rutele din exercițiul 1), `doar_nivel2`, `nivele_1_3` și `nivele_1_3_v2` (cu ambele exerciții), `recalculare_totala` (referința: drum minim pentru toți, fără `decide_pair`).
+
+**Fișierele comune** (aceleași la toate temele, în `src/sada/`):
+
+| Fișierul | Ce face |
+|---|---|
+| `mapek.py` | clasa de bază `Controller`: `step()` apelează, în ordine, `monitor` → `analyze` → `plan` → `execute`. Ce întoarce o etapă primește următoarea. Dacă `plan` întoarce `None`, nu se execută nimic. `self.k` e cunoașterea (K): `k.config` (parametrii), `k.state` (memoria între pași), `k.history` (deciziile luate), scrise și în jurnalul `results/logs/*.jsonl` |
+| `config.py` | citește `config/default.yaml`, cu suprascrieri din linia de comandă |
+| `experiment.py` | rulează grila scenarii × variante × seed-uri (o folosește `scripts/run_all.py`) |
+| `stats.py`, `statistica_pereche.py` | statistica pentru raport: medii, intervale de încredere, comparații pe seed, corecția Holm |
+| `plotting.py`, `timeline.py` | stilul figurilor și figura „adaptarea în timp” din jurnalul controllerului |
