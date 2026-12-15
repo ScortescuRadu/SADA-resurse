@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulator P2</title>
+<style>
+/* Simulatorul P2: redă, generație cu generație, rularea algoritmului genetic scris de voi.
+   Datele vin din date.js (window.P2SIM), scris de arata.py. */
+:root {
+  color-scheme: dark;
+  --bg: #0d1117; --panel: #151b23; --rule: #263040; --ink: #e8edf3; --muted: #8b98a9;
+  --accent: #b48cff; --best: #7ee787; --opt: #f2c14e; --change: #f2a541; --detect: #b48cff; --mean: #5b6878;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, sans-serif; }
+header { padding: 16px 20px 8px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+h1 { margin: 0; font-size: 22px; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 80ch; }
+code { background: #1c2430; padding: 1px 5px; border-radius: 4px; }
+.stat { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.stat b { color: var(--ink); font-weight: 600; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.bar label { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+button { background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 7px; padding: 6px 12px; cursor: pointer; }
+main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; padding: 0 20px 20px; }
+@media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+.col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; min-width: 0; }
+.card h2 { margin: 0 0 6px; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; }
+.card h2 span { color: var(--muted); font-weight: 400; font-size: 12px; }
+.sub { color: var(--muted); font-size: 12px; margin: 0 0 8px; }
+canvas { display: block; width: 100%; }
+#harta { height: 480px; }
+#conv { height: 260px; }
+#mut { height: 110px; }
+#log { font: 12px/1.5 ui-monospace, monospace; color: var(--muted); max-height: 190px; overflow: auto; }
+#log .ch { color: var(--change); } #log .det { color: var(--detect); }
+.leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.leg i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.buget { height: 10px; border-radius: 5px; background: #222b36; overflow: hidden; margin: 6px 0 2px; }
+.buget div { height: 100%; background: linear-gradient(90deg, #7ee787, #f2c14e); }
+#tip { position: fixed; display: none; pointer-events: none; background: #0d1117ee; border: 1px solid var(--rule); border-radius: 6px; padding: 6px 8px; font-size: 12px; max-width: 320px; }
+.banner { margin: 0 20px 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid #ff5d6c; background: #2a1418; color: #ffd6da; font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; display: none; }
+.banner b { font-family: system-ui; font-size: 14px; color: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Simulator P2: algoritmul genetic pe portofoliul Timișoarei</h1>
+    <p id="desc">Rulați <code>python arata.py 1</code> sau <code>python arata.py 2</code> din folderul proiectului.</p>
+    <div class="stat" id="stat"></div>
+  </div>
+  <div class="bar">
+    <button id="play">▶ Pornește</button>
+    <label>generația <input id="gen" type="range" min="0" value="0"></label>
+    <label>generații/s <input id="speed" type="range" min="1" max="60" value="15"></label>
+  </div>
+</header>
+<div class="banner" id="banner"></div>
+<main>
+  <div class="col">
+    <div class="card">
+      <h2>Intervențiile alese <span id="ggen"></span></h2>
+      <p class="sub">cel mai bun portofoliu fezabil al generației curente: plin = ales, gol = neales, × = indisponibilă (retrasă). Mărimea = beneficiul. Treceți cu mouse-ul peste o intervenție.</p>
+      <canvas id="harta"></canvas>
+      <div class="leg" id="leg"></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <h2>Convergența <span id="gval"></span></h2>
+      <p class="sub">verde: cel mai bun fezabil · gri: media populației · galben: optimul exact al stării · portocaliu: schimbările problemei · mov: schimbările detectate de controllerul vostru</p>
+      <canvas id="conv"></canvas>
+    </div>
+    <div class="card">
+      <h2>Mutația <span id="gmut"></span></h2>
+      <p class="sub">p_mut pe generații; hipermutația apare ca un salt după o detecție</p>
+      <canvas id="mut"></canvas>
+    </div>
+    <div class="card">
+      <h2>Bugetul <span id="gbug"></span></h2>
+      <div class="buget"><div id="bugbar"></div></div>
+      <p class="sub" id="bugtxt"></p>
+    </div>
+    <div class="card">
+      <h2>Jurnal</h2><p class="sub">schimbările problemei și deciziile controllerului, până la generația curentă</p>
+      <div id="log"></div>
+    </div>
+  </div>
+</main>
+<div id="tip"></div>
+
+<script src="../sablon/date_harta.js"></script>
+<script src="date.js"></script>
+<script>
+"use strict";
+/* ------------------------------------------------------------------ reîncărcare automată */
+const $ = s => document.querySelector(s);
+let versiuneIncarcata = null;
+async function verificaVersiunea() {
+  try {
+    const r = await fetch("versiune.json?ts=" + Date.now(), { cache: "no-store" });
+    const v = await r.json();
+    if (versiuneIncarcata === null) { versiuneIncarcata = v.versiune; if (v.eroare) arataEroare(v.eroare); }
+    else if (v.versiune !== versiuneIncarcata) location.reload();
+  } catch (e) { /* fără server: fără reîncărcare */ }
+}
+function arataEroare(text) { const b = $("#banner"); b.style.display = "block"; b.innerHTML = "<b>Simularea nu a rulat</b>\n" + text.replace(/[&<]/g, c => c === "&" ? "&amp;" : "&lt;"); }
+setInterval(verificaVersiunea, 1500); verificaVersiunea();
+if (!window.P2SIM) throw new Error("încă nu există date: rulați python arata.py 1");
+
+const D = window.P2SIM, G = D.generatii, NG = G.best.length, IT = D.interventii;
+const TIPURI = [...new Set(IT.map(i => i.tip))];
+const PAL = ["#e5534b", "#f2a541", "#f2c14e", "#7ee787", "#39c5bb", "#5ea2ef", "#b48cff", "#ff7aa8"];
+const culTip = t => PAL[TIPURI.indexOf(t) % PAL.length];
+let g = 0, playing = false, dpr = 1;
+function scena(cv) { dpr = window.devicePixelRatio || 1; const w = cv.clientWidth, h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); return [c, w, h]; }
+const laGen = (lista, gg, camp) => { let v = null; for (const e of lista) if (e.de_la <= gg) v = e[camp]; return v; };
+
+/* ------------------------------------------------------------------ harta */
+const COS = Math.cos(45.75 * Math.PI / 180);
+const proj = (lo, la) => [lo * COS, -la];
+const pts = IT.flatMap(i => [[i.lon, i.lat], ...(i.linie || [])]).map(([lo, la]) => proj(lo, la));
+let box = { x0: Math.min(...pts.map(p => p[0])), x1: Math.max(...pts.map(p => p[0])), y0: Math.min(...pts.map(p => p[1])), y1: Math.max(...pts.map(p => p[1])) };
+const padX = (box.x1 - box.x0) * 0.08, padY = (box.y1 - box.y0) * 0.08;
+box = { x0: box.x0 - padX, x1: box.x1 + padX, y0: box.y0 - padY, y1: box.y1 + padY };
+let pozitii = [];
+function harta() {
+  const [c, w, h] = scena($("#harta"));
+  const s = Math.min(w / (box.x1 - box.x0), h / (box.y1 - box.y0)), ox = (w - s * (box.x1 - box.x0)) / 2, oy = (h - s * (box.y1 - box.y0)) / 2;
+  const X = x => ox + (x - box.x0) * s, Y = y => oy + (y - box.y0) * s;
+  c.fillStyle = "#0a0e13"; c.fillRect(0, 0, w, h);
+  const H = window.HARTA;
+  if (H) {
+    c.strokeStyle = "#1e2733"; c.lineWidth = 1;
+    for (const cart of H.cartiere) { c.beginPath(); cart.inel.forEach(([lo, la], k) => { const [x, y] = proj(lo, la); k ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)); }); c.closePath(); c.fillStyle = cart.acces_slab ? "#f2c14e14" : "#ffffff05"; c.fill(); c.stroke(); }
+    c.strokeStyle = "#243042"; c.lineWidth = 0.8; c.beginPath();
+    for (const [i, j] of H.muchii) { const a = proj(...H.noduri[i]), b = proj(...H.noduri[j]); c.moveTo(X(a[0]), Y(a[1])); c.lineTo(X(b[0]), Y(b[1])); }
+    c.stroke();
+  }
+  const ales = G.ales[g], indisp = new Set(D.indisponibile.filter(e => e.de_la <= g).map(e => e.id));
+  const bmax = Math.max(...IT.map(i => i.ben));
+  pozitii = [];
+  IT.forEach((it, k) => {
+    const on = ales[k] === "1", col = culTip(it.tip), r = 4 + 10 * Math.sqrt(it.ben / bmax);
+    if (it.linie && it.linie.length) {
+      c.strokeStyle = col; c.globalAlpha = on ? 1 : 0.35; c.lineWidth = on ? 5 : 2; c.lineCap = "round"; c.beginPath();
+      it.linie.forEach(([lo, la], q) => { const [x, y] = proj(lo, la); q ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)); }); c.stroke(); c.globalAlpha = 1;
+    }
+    const [px, py] = proj(it.lon, it.lat), x = X(px), y = Y(py);
+    c.beginPath(); c.arc(x, y, r, 0, 7);
+    if (on) { c.fillStyle = col; c.fill(); c.strokeStyle = "#0a0e13"; c.lineWidth = 1.5; c.stroke(); }
+    else { c.strokeStyle = col; c.globalAlpha = 0.55; c.lineWidth = 1.5; c.stroke(); c.globalAlpha = 1; }
+    if (indisp.has(it.id)) { c.strokeStyle = "#ff5d6c"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); c.stroke(); }
+    pozitii.push({ x, y, r, it, on });
+  });
+}
+$("#leg").innerHTML = TIPURI.map(t => `<span><i style="background:${culTip(t)}"></i>${t}</span>`).join("");
+$("#harta").addEventListener("mousemove", e => {
+  const r = e.target.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const p = pozitii.find(q => Math.hypot(q.x - mx, q.y - my) < q.r + 3), tip = $("#tip");
+  if (!p) { tip.style.display = "none"; return; }
+  tip.style.display = "block"; tip.style.left = e.clientX + 14 + "px"; tip.style.top = e.clientY + 14 + "px";
+  tip.innerHTML = `<b>${p.it.id}</b> · ${p.it.tip}${p.on ? " · <b style='color:#7ee787'>ALES</b>" : ""}<br>${p.it.eticheta}<br>cost ${(p.it.cost / 1e6).toFixed(3)} mil. EUR · beneficiu ${p.it.ben}`;
+});
+$("#harta").addEventListener("mouseleave", () => $("#tip").style.display = "none");
+
+/* ------------------------------------------------------------------ graficele */
+function grafic(cv, serii, ymin, ymax, extra) {
+  const [c, w, h] = scena(cv), L = 46, R = 10, T = 8, B = 20;
+  const X = gg => L + (w - L - R) * gg / Math.max(1, NG - 1), Y = v => T + (h - T - B) * (1 - (v - ymin) / ((ymax - ymin) || 1));
+  c.strokeStyle = "#222b36"; c.fillStyle = "#8b98a9"; c.font = "11px system-ui"; c.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) { const v = ymin + (ymax - ymin) * k / 4, y = Y(v); c.beginPath(); c.moveTo(L, y); c.lineTo(w - R, y); c.stroke(); c.textAlign = "right"; c.fillText(v === 0 ? "0" : v.toFixed(Math.abs(v) < 1 ? 3 : 0), L - 6, y + 4); }
+  c.textAlign = "center"; for (let k = 0; k <= 4; k++) { const gg = Math.round((NG - 1) * k / 4); c.fillText(gg, X(gg), h - 5); }
+  for (const s of D.schimbari) { c.strokeStyle = "#f2a541aa"; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(X(s.gen), T); c.lineTo(X(s.gen), h - B); c.stroke(); c.setLineDash([]); }
+  if (extra) extra(c, X, Y, h, T, B);
+  for (const [vals, col, lw] of serii) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); vals.forEach((v, k) => { if (v === null) return; k ? c.lineTo(X(k), Y(v)) : c.moveTo(X(k), Y(v)); }); c.stroke(); }
+  c.strokeStyle = "#ffffff"; c.lineWidth = 1; c.beginPath(); c.moveTo(X(g), T); c.lineTo(X(g), h - B); c.stroke();
+}
+const optimPeGen = Array.from({ length: NG }, (_, k) => laGen(D.optim, k, "valoare"));
+const vmax = Math.max(...optimPeGen, ...G.best) * 1.05, vmin = Math.min(...G.medie.filter(v => v > -1e300)) > 0 ? 0 : Math.min(0, ...G.best);
+function convergenta() {
+  grafic($("#conv"), [[G.medie.map(v => Math.max(v, vmin)), "#5b6878", 1.5], [optimPeGen, "#f2c14e", 2], [G.best, "#7ee787", 2.2]], vmin, vmax, (c, X, Y, h, T, B) => {
+    c.fillStyle = "#b48cff"; for (const d of D.detectii) { c.beginPath(); c.moveTo(X(d), T + 2); c.lineTo(X(d) - 5, T - 6 + 2); c.lineTo(X(d) + 5, T - 6 + 2); c.fill(); c.fillRect(X(d) - 1, T, 2, h - T - B); }
+  });
+}
+const pmax = Math.max(...G.pmut) * 1.15;
+function mutatie() { grafic($("#mut"), [[G.pmut, "#b48cff", 2]], 0, pmax); }
+
+/* ------------------------------------------------------------------ jurnal, buget, bucla */
+const ev = [...D.schimbari.map(s => ({ gen: s.gen, cls: "ch", text: `schimbare: ${s.text}` })), ...D.decizii.map(s => ({ gen: s.gen, cls: "det", text: s.text }))].sort((a, b) => a.gen - b.gen);
+let ultimLog = -1;
+function jurnal() {
+  const vis = ev.filter(e => e.gen <= g); if (vis.length === ultimLog) return; ultimLog = vis.length;
+  const log = $("#log"); log.textContent = "";
+  for (const e of vis) { const d = document.createElement("div"); d.className = e.cls; d.textContent = `g ${e.gen}: ${e.text}`; log.prepend(d); }
+}
+function buget() {
+  const b = laGen(D.buget, g, "valoare"), ales = G.ales[g];
+  const folosit = IT.reduce((s, it, k) => s + (ales[k] === "1" ? it.cost : 0), 0), n = [...ales].filter(c => c === "1").length;
+  $("#bugbar").style.width = Math.min(100, 100 * folosit / b) + "%";
+  $("#gbug").textContent = `${(folosit / 1e6).toFixed(2)} din ${(b / 1e6).toFixed(2)} mil. EUR`;
+  $("#bugtxt").textContent = `${n} intervenții alese din ${IT.length}`;
+}
+let last = 0, acc = 0;
+function cadru(ts) {
+  const dt = Math.min(0.1, (ts - last) / 1000); last = ts;
+  if (playing) { acc += dt * +$("#speed").value; const k = Math.floor(acc); acc -= k; if (k) { g = Math.min(NG - 1, g + k); if (g === NG - 1) { playing = false; $("#play").textContent = "▶ Pornește"; } $("#gen").value = g; } }
+  harta(); convergenta(); mutatie(); jurnal(); buget();
+  const opt = optimPeGen[g];
+  $("#ggen").textContent = `generația ${g}`;
+  $("#gval").textContent = `${G.best[g].toFixed(2)} din optimul ${opt.toFixed(2)} (${(100 * G.best[g] / opt).toFixed(1)}%)`;
+  $("#gmut").textContent = `p_mut = ${G.pmut[g].toFixed(4)}`;
+  requestAnimationFrame(cadru);
+}
+$("#play").onclick = () => { if (g >= NG - 1) g = 0; playing = !playing; $("#play").textContent = playing ? "❚❚ Pauză" : "▶ Pornește"; };
+$("#gen").max = NG - 1; $("#gen").oninput = e => { g = +e.target.value; };
+$("#desc").textContent = D.descriere;
+$("#stat").innerHTML = Object.entries(D.metrici || {}).map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join("");
+playing = true; $("#play").textContent = "❚❚ Pauză";
+requestAnimationFrame(cadru);
+</script>
+</body>
+</html>
