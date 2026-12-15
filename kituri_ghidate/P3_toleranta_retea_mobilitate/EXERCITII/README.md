@@ -1,6 +1,6 @@
 # Exercițiile P3
 
-În versiunea asta a kitului, aproape tot proiectul e gata: rețeaua reală a Timișoarei (1141 de intersecții), cele 336 de perechi origine–destinație (36 spre spitale), defectele (aleatoare, țintite, în grup), detecția (nivelul 1), capacitatea străzilor, metricile, bucla Langton cu verificarea față de Golly, experimentele, statistica și vizualizarea. Rămân **două exerciții**, care sunt chiar inima temei:
+În versiunea asta a kitului, aproape tot proiectul e gata: rețeaua reală a Timișoarei (1141 de intersecții), cele 336 de perechi origine–destinație (36 spre spitale), defectele (aleatoare, țintite, în grup), detecția (nivelul 1), capacitatea străzilor, metricile, bucla Langton cu verificarea față de Golly, experimentele, statistica și vizualizarea. Rămân **două exerciții**:
 
 | | Exercițiul | Fișierul | Ce scrieți | Durata estimată |
 |---|---|---|---|---|

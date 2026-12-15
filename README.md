@@ -97,7 +97,7 @@ Scriptul copiază datele și scripturile la aceleași căi ca în kit și adaug�
 
 ## Kiturile ghidate
 
-În `kituri_ghidate/` găsiți aceleași patru teme, dar cu aproape tot proiectul deja scris: datele, simularea, controllerul, experimentele, figurile. Rămân câte două exerciții pe temă, cu ghid, teste și un simulator care arată rezultatul în browser la fiecare salvare. Resursele sunt deja instalate în ele. Cum porniți: `kituri_ghidate/README.md`. Ce kit folosiți (obișnuit sau ghidat) vă spune cadrul didactic.
+În `kituri_ghidate/` găsiți aceleași patru teme, dar cu aproape tot proiectul deja scris: datele, simularea, controllerul, experimentele, figurile. Rămân câte două exerciții pe temă, cu ghid, teste și un simulator care arată rezultatul în browser la fiecare salvare. Resursele sunt deja instalate în ele. Cum porniți: `kituri_ghidate/README.md`.
 
 ## Ce face instaleaza.py și ce nu face
 

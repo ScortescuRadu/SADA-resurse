@@ -1,6 +1,6 @@
 # Exercițiile P2
 
-În versiunea asta a kitului, aproape tot proiectul e gata: problema portofoliului (40 de intervenții reale din Timișoara, cu interacțiuni), optimul exact (MILP), schimbările din timpul rulării, strategia lacomă și căutarea aleatoare, celelalte răspunsuri ale controllerului (imigranți, repornire, arhivă), NSGA-II cu frontul Pareto exact, experimentele, statistica și vizualizarea. Rămân **două exerciții**, care sunt chiar inima temei:
+În versiunea asta a kitului, aproape tot proiectul e gata: problema portofoliului (40 de intervenții reale din Timișoara, cu interacțiuni), optimul exact (MILP), schimbările din timpul rulării, strategia lacomă și căutarea aleatoare, celelalte răspunsuri ale controllerului (imigranți, repornire, arhivă), NSGA-II cu frontul Pareto exact, experimentele, statistica și vizualizarea. Rămân **două exerciții**:
 
 | | Exercițiul | Fișierul | Ce scrieți | Durata estimată |
 |---|---|---|---|---|

@@ -1,6 +1,6 @@
 # Ghid de implementare: P2, algoritm genetic cu condiții care se schimbă
 
-> **Versiunea ghidată.** În kitul ăsta, aproape tot proiectul e deja scris și rulează: problema, optimul exact, schimbările, celelalte răspunsuri ale controllerului, NSGA-II, experimentele, figurile și un simulator vizual. Voi completați **două exerciții**, care sunt inima temei. Pașii de mai jos descriu tot proiectul; în versiunea ghidată, pașii 1 și 4 (fitness-ul și operatorii) sunt exercițiul 1, iar detecția și hipermutația din pasul 6 sunt exercițiul 2. Restul e scris: citiți-l ca să înțelegeți ce face. Începeți cu [`EXERCITII/README.md`](EXERCITII/README.md), apoi porniți simulatorul cu `python arata.py 1`.
+> **Versiunea ghidată.** În kitul ăsta, aproape tot proiectul e deja scris și rulează: problema, optimul exact, schimbările, celelalte răspunsuri ale controllerului, NSGA-II, experimentele, figurile și un simulator vizual. Voi completați **două exerciții**. Pașii de mai jos descriu tot proiectul; în versiunea ghidată, pașii 1 și 4 (fitness-ul și operatorii) sunt exercițiul 1, iar detecția și hipermutația din pasul 6 sunt exercițiul 2. Restul e scris: citiți-l ca să înțelegeți ce face. Începeți cu [`EXERCITII/README.md`](EXERCITII/README.md), apoi porniți simulatorul cu `python arata.py 1`.
 
 Ghidul urmează pașii din fișa proiectului și îi leagă de fișierele din kit. Ordinea e recomandată; dacă aveți o idee mai bună, discutați-o la laborator.
 

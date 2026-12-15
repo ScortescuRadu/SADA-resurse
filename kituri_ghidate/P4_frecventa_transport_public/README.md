@@ -1,6 +1,6 @@
 # P4. Controller pentru frecvența transportului public
 
-> **Versiunea ghidată.** În kitul ăsta, aproape tot proiectul e deja scris și rulează: orarul real din GTFS, orarul de referință S0, încărcările, acoperirea, perturbările, algoritmul genetic și optimul exact, experimentele, figurile și un simulator vizual cu vehiculele pe traseele reale. Voi completați **două exerciții**, care sunt inima temei. Începeți cu [`EXERCITII/README.md`](EXERCITII/README.md), apoi porniți simulatorul cu `python arata.py 1`.
+> **Versiunea ghidată.** În kitul ăsta, aproape tot proiectul e deja scris și rulează: orarul real din GTFS, orarul de referință S0, încărcările, acoperirea, perturbările, algoritmul genetic și optimul exact, experimentele, figurile și un simulator vizual cu vehiculele pe traseele reale. Voi completați **două exerciții**. Începeți cu [`EXERCITII/README.md`](EXERCITII/README.md), apoi porniți simulatorul cu `python arata.py 1`.
 
 Kit de pornire pentru proiectul de semestru la **Sisteme autoadaptive. Design și aplicații**.
 

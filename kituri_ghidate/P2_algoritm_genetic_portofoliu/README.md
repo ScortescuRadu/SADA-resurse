@@ -1,6 +1,6 @@
 # P2. Algoritm genetic pentru un portofoliu de intervenții, cu condiții care se schimbă
 
-> **Versiunea ghidată.** În kitul ăsta, aproape tot proiectul e deja scris și rulează: problema, optimul exact, schimbările, celelalte răspunsuri ale controllerului, NSGA-II, experimentele, figurile și un simulator vizual. Voi completați **două exerciții**, care sunt inima temei. Începeți cu [`EXERCITII/README.md`](EXERCITII/README.md), apoi porniți simulatorul cu `python arata.py 1`.
+> **Versiunea ghidată.** În kitul ăsta, aproape tot proiectul e deja scris și rulează: problema, optimul exact, schimbările, celelalte răspunsuri ale controllerului, NSGA-II, experimentele, figurile și un simulator vizual. Voi completați **două exerciții**. Începeți cu [`EXERCITII/README.md`](EXERCITII/README.md), apoi porniți simulatorul cu `python arata.py 1`.
 
 Kit de pornire pentru proiectul de semestru la **Sisteme autoadaptive. Design și aplicații**.
 

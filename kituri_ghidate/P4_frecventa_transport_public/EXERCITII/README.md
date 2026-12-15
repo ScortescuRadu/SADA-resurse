@@ -1,6 +1,6 @@
 # Exercițiile P4
 
-În versiunea asta a kitului, aproape tot proiectul e gata: orarul real STPT din GTFS (15 linii, 07:00–09:00), orarul de referință S0 cu întoarcerea la capăt măsurată, încărcările, capacitățile, acoperirea populației, perturbările (o linie închisă, +20% cerere într-o zonă), bucla MAPE-K, algoritmul genetic și optimul exact pentru alocare, experimentele, statistica și vizualizarea. Rămân **două exerciții**, care sunt chiar inima temei:
+În versiunea asta a kitului, aproape tot proiectul e gata: orarul real STPT din GTFS (15 linii, 07:00–09:00), orarul de referință S0 cu întoarcerea la capăt măsurată, încărcările, capacitățile, acoperirea populației, perturbările (o linie închisă, +20% cerere într-o zonă), bucla MAPE-K, algoritmul genetic și optimul exact pentru alocare, experimentele, statistica și vizualizarea. Rămân **două exerciții**:
 
 | | Exercițiul | Fișierul | Ce scrieți | Durata estimată |
 |---|---|---|---|---|

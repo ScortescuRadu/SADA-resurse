@@ -1,6 +1,6 @@
 # P1. Trafic urban cu automate celulare care își schimbă regulile
 
-> **Versiunea ghidată.** În kitul ăsta, aproape tot proiectul e deja scris și rulează: coridorul, controllerul MAPE-K, SUMO, experimentele, figurile și un simulator vizual. Voi completați **două exerciții**, care sunt inima temei. Începeți cu [`EXERCITII/README.md`](EXERCITII/README.md), apoi porniți simulatorul cu `python arata.py 1`.
+> **Versiunea ghidată.** În kitul ăsta, aproape tot proiectul e deja scris și rulează: coridorul, controllerul MAPE-K, SUMO, experimentele, figurile și un simulator vizual. Voi completați **două exerciții**. Începeți cu [`EXERCITII/README.md`](EXERCITII/README.md), apoi porniți simulatorul cu `python arata.py 1`.
 
 Kit de pornire pentru proiectul de semestru la **Sisteme autoadaptive. Design și aplicații**.
 

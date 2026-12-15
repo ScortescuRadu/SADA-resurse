@@ -1,6 +1,6 @@
 # Ghid de implementare: P4, controller pentru frecvența transportului public
 
-> **Versiunea ghidată.** În kitul ăsta, aproape tot proiectul e deja scris și rulează: orarul real din GTFS, orarul de referință S0, încărcările, acoperirea, perturbările, algoritmul genetic și optimul exact, experimentele, figurile și un simulator vizual cu vehiculele pe traseele reale. Voi completați **două exerciții**, care sunt inima temei. Pașii de mai jos descriu tot proiectul; în versiunea ghidată, regula simplă din pasul 4 e exercițiul 1, iar costul și repararea din pasul 5 sunt exercițiul 2. Restul e scris: citiți-l ca să înțelegeți ce face. Începeți cu [`EXERCITII/README.md`](EXERCITII/README.md), apoi porniți simulatorul cu `python arata.py 1`.
+> **Versiunea ghidată.** În kitul ăsta, aproape tot proiectul e deja scris și rulează: orarul real din GTFS, orarul de referință S0, încărcările, acoperirea, perturbările, algoritmul genetic și optimul exact, experimentele, figurile și un simulator vizual cu vehiculele pe traseele reale. Voi completați **două exerciții**. Pașii de mai jos descriu tot proiectul; în versiunea ghidată, regula simplă din pasul 4 e exercițiul 1, iar costul și repararea din pasul 5 sunt exercițiul 2. Restul e scris: citiți-l ca să înțelegeți ce face. Începeți cu [`EXERCITII/README.md`](EXERCITII/README.md), apoi porniți simulatorul cu `python arata.py 1`.
 
 Ghidul urmează pașii din fișa proiectului și îi leagă de fișierele din kit. Ordinea e recomandată; dacă aveți o idee mai bună, discutați-o la laborator.
 

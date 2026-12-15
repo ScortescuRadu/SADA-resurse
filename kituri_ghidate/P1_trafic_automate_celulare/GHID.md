@@ -1,6 +1,6 @@
 # Ghid de implementare: P1, trafic cu automate celulare
 
-> **Versiunea ghidată.** În kitul ăsta, aproape tot proiectul e deja scris și rulează: coridorul, controllerul MAPE-K, SUMO, experimentele, figurile și un simulator vizual. Voi completați **două exerciții**, care sunt inima temei. Pașii de mai jos descriu tot proiectul; în versiunea ghidată, pașii 1 și 4 (regulile) sunt exercițiul 1, iar pragurile și politica din pasul 6 sunt exercițiul 2. Restul e scris: citiți-l ca să înțelegeți ce face. Începeți cu [`EXERCITII/README.md`](EXERCITII/README.md), apoi porniți simulatorul cu `python arata.py 1`.
+> **Versiunea ghidată.** În kitul ăsta, aproape tot proiectul e deja scris și rulează: coridorul, controllerul MAPE-K, SUMO, experimentele, figurile și un simulator vizual. Voi completați **două exerciții**. Pașii de mai jos descriu tot proiectul; în versiunea ghidată, pașii 1 și 4 (regulile) sunt exercițiul 1, iar pragurile și politica din pasul 6 sunt exercițiul 2. Restul e scris: citiți-l ca să înțelegeți ce face. Începeți cu [`EXERCITII/README.md`](EXERCITII/README.md), apoi porniți simulatorul cu `python arata.py 1`.
 
 Ghidul urmează pașii din fișa proiectului și îi leagă de fișierele din kit. La fiecare pas găsiți ce faceți, unde, cum verificați că merge și ce greșeli apar des. Ordinea e recomandată; dacă aveți o idee mai bună, discutați-o la laborator.
 

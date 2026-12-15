@@ -1,6 +1,6 @@
 # Kiturile ghidate
 
-O variantă a kiturilor de pornire în care **aproape tot proiectul e deja scris și rulează**: datele, simularea, controllerul MAPE-K, experimentele, figurile și un simulator vizual. Rămân câte **două exerciții** pe temă, chiar inima ei, fiecare cu un ghid `.md`, comentarii pas cu pas în cod, teste și un simulator care vă arată rezultatul în browser imediat ce salvați.
+O variantă a kiturilor de pornire în care **aproape tot proiectul e deja scris și rulează**: datele, simularea, controllerul MAPE-K, experimentele, figurile și un simulator vizual. Rămân câte **două exerciții** pe temă, fiecare cu un ghid `.md`, comentarii pas cu pas în cod, teste și un simulator care vă arată rezultatul în browser imediat ce salvați.
 
 | Tema | Kitul | Exercițiul 1 | Exercițiul 2 |
 |---|---|---|---|
@@ -25,7 +25,3 @@ python arata.py 1                   # simulatorul; lăsați-l pornit
 Resursele (datele, scripturile, vizualizarea) sunt deja instalate în kiturile ghidate: nu mai rulați `instaleaza.py`.
 
 Apoi deschideți `EXERCITII/README.md` din kit. Acolo găsiți ordinea exercițiilor, comenzile simulatorului și cum verificați că ați terminat.
-
-## Kitul obișnuit sau cel ghidat?
-
-Le decide cadrul didactic. Kitul obișnuit (`kituri/`) lasă de scris tot proiectul. Cel ghidat concentrează munca pe cele două piese care țin de tema voastră, iar restul vi-l dă gata, ca să aveți timp de experimente și de raport.

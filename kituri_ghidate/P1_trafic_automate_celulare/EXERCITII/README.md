@@ -1,6 +1,6 @@
 # Exercițiile P1
 
-În versiunea asta a kitului, aproape tot proiectul e gata: coridorul cu mai multe benzi, intrarea și ieșirea, schimbarea benzii, incidentul, măsurătorile pe tronsoane, bucla MAPE-K, referința SUMO, experimentele, statistica și vizualizarea. Rămân **două exerciții**, care sunt chiar inima temei:
+În versiunea asta a kitului, aproape tot proiectul e gata: coridorul cu mai multe benzi, intrarea și ieșirea, schimbarea benzii, incidentul, măsurătorile pe tronsoane, bucla MAPE-K, referința SUMO, experimentele, statistica și vizualizarea. Rămân **două exerciții**:
 
 | | Exercițiul | Fișierul | Ce scrieți | Durata estimată |
 |---|---|---|---|---|

@@ -1,6 +1,6 @@
 # P3. Toleranță ierarhică la defectare pe o rețea de mobilitate
 
-> **Versiunea ghidată.** În kitul ăsta, aproape tot proiectul e deja scris și rulează: rețeaua, perechile, defectele, detecția, bucla Langton, experimentele, figurile și un simulator vizual pe harta Timișoarei. Voi completați **două exerciții**, care sunt inima temei. Începeți cu [`EXERCITII/README.md`](EXERCITII/README.md), apoi porniți simulatorul cu `python arata.py 1`.
+> **Versiunea ghidată.** În kitul ăsta, aproape tot proiectul e deja scris și rulează: rețeaua, perechile, defectele, detecția, bucla Langton, experimentele, figurile și un simulator vizual pe harta Timișoarei. Voi completați **două exerciții**. Începeți cu [`EXERCITII/README.md`](EXERCITII/README.md), apoi porniți simulatorul cu `python arata.py 1`.
 
 Kit de pornire pentru proiectul de semestru la **Sisteme autoadaptive. Design și aplicații**.
 
