@@ -1,0 +1,86 @@
+# Configurația implicită pentru P1. Toate valorile numerice marcate „exemplu”
+# trebuie revăzute și justificate în raport.
+
+experiment:
+  runner: "sada.p1.experiments:run_one"   # funcția care simulează o rulare
+  base_seed: 1000
+  n_runs: 20                              # minimum cerut în fișă
+
+model:
+  cell_m: 7.5          # lungimea unei celule [m]
+  dt_s: 1.0            # durata unui pas [s]
+  vmax: 2              # celule/pas -> 15 m/s = 54 km/h
+  p: 0.3               # probabilitatea de încetinire aleatoare (exemplu)
+  p0: 0.6              # VDR: probabilitatea pentru vehicule oprite (exemplu)
+  lanes: 2
+  p_lane_change: 1.0   # probabilitatea de a schimba banda când condițiile sunt îndeplinite
+  length_m: 4000       # coridor de 3-5 km
+  segment_m: 400       # tronsoane de 200-500 m
+  warmup_s: 600        # perioada de încălzire, exclusă din metrici
+  duration_s: 3600
+
+controller:
+  window_s: 30         # bucla rulează la fiecare 30-60 s simulate
+  # praguri de densitate [veh/km/bandă]; alegeți-le din diagrama fundamentală
+  # Din diagrama fundamentală (results/fd_nasch.csv): densitatea critică NaSch
+  # ρc ≈ 38 veh/km/bandă, fluxul maxim ≈ 1270 veh/h/bandă.
+  enter_dense: 30      # ≈ 0,8 × ρc
+  exit_dense: 25       # ≈ 17% sub enter_dense -> histerezis
+  enter_jam: 57        # ≈ 1,5 × ρc
+  exit_jam: 48         # ≈ 16% sub enter_jam
+  # blocaj detectat și după viteza medie pe fereastră [km/h]; viteza liberă ≈ 42 km/h
+  enter_jam_speed: 25
+  exit_jam_speed: 32
+  # politica: ce regulă se aplică pe un tronson în fiecare regim
+  policy: {liber: nasch, aglomerat: vdr, blocat: sts}
+  vsl_upstream: 0      # câte tronsoane din amontele unui tronson blocat primesc vmax redus
+  vsl_vmax: 1          # vmax redus [celule/pas] (1 = 27 km/h)
+
+scenarios:             # debite alese după capacitatea coridorului (≈ 2500 veh/h pe 2 benzi, NaSch)
+  cerere_scazuta:  {inflow_veh_h: 600}
+  cerere_medie:    {inflow_veh_h: 1200}
+  cerere_ridicata: {inflow_veh_h: 2200}      # aproape de capacitatea NaSch, peste cea VDR
+  incident:                                  # o bandă blocată 120 s; 1 bandă ≈ 1270 veh/h < cerere
+    inflow_veh_h: 2000
+    incident: {lane: 0, position_m: 2000, start_s: 1800, duration_s: 120}
+  varf_cerere:                               # creștere bruscă a cererii, 10 minute
+    inflow_veh_h: 1200
+    surge: {start_s: 1800, duration_s: 600, inflow_veh_h: 2800}
+
+variants:
+  fix_nasch:  {controller: fixed, rule: nasch}
+  fix_vdr:    {controller: fixed, rule: vdr}
+  fix_sts:    {controller: fixed, rule: sts}
+  adaptiv:    {controller: adaptive}       # regula se schimbă după regimul tronsonului
+  adaptiv_vsl:                            # + limitare de viteză în amontele tronsoanelor blocate
+    controller: adaptive
+    controller_cfg: {vsl_upstream: 2}
+
+report:                    # pentru scripts/report_numbers.py
+  baseline: fix_nasch
+  adaptive: [adaptiv, adaptiv_vsl]
+
+figures:
+  metrics:
+    - {name: travel_time_mean, label: "Timp mediu de parcurs", unit: "s", better: lower}
+    - {name: throughput, label: "Debit la ieșire", unit: "veh/h", decimals: 0, better: higher}
+    - {name: recovery_time, label: "Timp de revenire", unit: "s", better: lower}
+    - {name: wait_mean, label: "Așteptare la intrare", unit: "s", better: lower}
+
+osm:
+  # EXEMPLU (zona centrală a Timișoarei). Înlocuiți cu coordonatele coridorului
+  # din pachetul de date (p1_coridor/). Ordinea: [lon_min, lat_min, lon_max, lat_max]
+  bbox: [21.200, 45.740, 21.260, 45.770]
+  out: data/raw/coridor.osm
+
+sumo:
+  net: data/sumo/coridor.net.xml
+  flows: data/sumo/flows.rou.xml
+  # ID-urile muchiilor de început și sfârșit ale coridorului (le găsiți în netedit)
+  from_edge: "TODO"
+  to_edge: "TODO"
+
+env:
+  required_modules: [traci, sumolib]
+  required_binaries: [sumo, netconvert]
+  expected_files: [data/p1_coridor, data/sumo/coridor.net.xml]
