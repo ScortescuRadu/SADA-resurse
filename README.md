@@ -19,6 +19,7 @@ SADA_resurse_studenti/
 ├── descarca.py             reia sursele originale de pe internet (opțional)
 ├── MANIFEST.json           sumele de control ale fișierelor (le folosește verifica.py)
 ├── kituri/                 kiturile de pornire, câte unul pe temă (de aici porniți repo-ul echipei)
+├── kituri_ghidate/         aceleași kituri, cu proiectul aproape gata: câte două exerciții pe temă și un simulator vizual
 ├── comun/                  pentru toate echipele
 │   ├── README.md           statistica pe perechi + greșelile pe care le-am întâlnit
 │   ├── statistica_pereche.py
@@ -93,6 +94,10 @@ python instaleaza.py P3 ../repo_nostru
 Scriptul copiază datele și scripturile la aceleași căi ca în kit și adaugă secțiunile necesare în `config/default.yaml`. La sfârșit rulează verificarea; trebuie să vedeți `Totul e în regulă.`
 
 **5. Faceți commit.** Uitați-vă întâi cu `git status` și `git diff config/default.yaml` la ce s-a schimbat.
+
+## Kiturile ghidate
+
+În `kituri_ghidate/` găsiți aceleași patru teme, dar cu aproape tot proiectul deja scris: datele, simularea, controllerul, experimentele, figurile. Rămân câte două exerciții pe temă, cu ghid, teste și un simulator care arată rezultatul în browser la fiecare salvare. Resursele sunt deja instalate în ele. Cum porniți: `kituri_ghidate/README.md`. Ce kit folosiți (obișnuit sau ghidat) vă spune cadrul didactic.
 
 ## Ce face instaleaza.py și ce nu face
 
