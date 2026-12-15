@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulator P3</title>
+<style>
+/* Simulatorul P3: redă rutele de rezervă (exercițiul 1) și recuperarea pe niveluri, ciclu cu
+   ciclu (exercițiul 2), pe rețeaua reală a Timișoarei. Datele vin din date.js (window.P3SIM). */
+:root {
+  color-scheme: dark;
+  --bg: #0d1117; --panel: #151b23; --rule: #263040; --ink: #e8edf3; --muted: #8b98a9;
+  --road: #2b3747; --fail: #ff3b4e; --l2: #3fd27f; --l3: #f2a541; --none: #c084fc; --prim: #e8edf3; --bega: #4aa3df;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, sans-serif; }
+header { padding: 16px 20px 8px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+h1 { margin: 0; font-size: 22px; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 80ch; }
+code { background: #1c2430; padding: 1px 5px; border-radius: 4px; }
+.stat { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.stat b { color: var(--ink); font-weight: 600; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.bar label { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+button, select { background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 7px; padding: 6px 12px; cursor: pointer; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 12px; padding: 0 20px 20px; }
+@media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+.col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; min-width: 0; }
+.card h2 { margin: 0 0 6px; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; }
+.card h2 span { color: var(--muted); font-weight: 400; font-size: 12px; }
+.sub { color: var(--muted); font-size: 12px; margin: 0 0 8px; }
+.stage { position: relative; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: #0a0e13; }
+#map { display: block; width: 100%; height: min(76vh, 720px); cursor: grab; touch-action: none; }
+#tip { position: absolute; display: none; pointer-events: none; background: #0d1117ee; border: 1px solid var(--rule); border-radius: 6px; padding: 4px 8px; font-size: 12px; }
+#ciclu { position: absolute; left: 12px; top: 10px; font: 600 18px ui-monospace, monospace; color: var(--l3); pointer-events: none; }
+.leg div { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); margin: 3px 0; }
+.leg i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; }
+.leg i.dot { width: 9px; height: 9px; border-radius: 50%; }
+#log, #info { font: 12px/1.5 ui-monospace, monospace; color: var(--muted); max-height: 230px; overflow: auto; }
+#info b { color: var(--ink); }
+.banner { margin: 0 20px 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid #ff5d6c; background: #2a1418; color: #ffd6da; font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap; display: none; }
+.banner b { font-family: system-ui; font-size: 14px; color: #fff; }
+canvas.chart { width: 100%; height: 120px; display: block; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Simulator P3: rețeaua Timișoarei</h1>
+    <p id="desc">Rulați <code>python arata.py 1</code> sau <code>python arata.py 2</code> din folderul proiectului.</p>
+    <div class="stat" id="stat"></div>
+  </div>
+  <div class="bar" id="ctrl">
+    <button id="play">▶ Pornește</button>
+    <label>ciclul <input id="timp" type="range" min="0" value="0"></label>
+    <label>viteza <input id="speed" type="range" min="1" max="10" value="2"></label>
+  </div>
+</header>
+<div class="banner" id="banner"></div>
+<main>
+  <div class="stage">
+    <canvas id="map"></canvas>
+    <div id="ciclu"></div>
+    <div id="tip"></div>
+  </div>
+  <aside class="col">
+    <div class="card leg" id="legenda"></div>
+    <div class="card" id="cardgrafic"><h2>Perechi servite <span id="pct"></span></h2><p class="sub">toate (verde) și cele spre spitale (portocaliu), pe cicluri</p><canvas class="chart" id="chart"></canvas></div>
+    <div class="card"><h2>Perechea selectată</h2><p class="sub">click pe o origine (punct) de pe hartă</p><div id="info">nicio pereche selectată</div></div>
+    <div class="card" id="cardlog"><h2>Jurnalul buclei MAPE-K</h2><p class="sub">ce a făcut controllerul vostru la fiecare ciclu</p><div id="log"></div></div>
+  </aside>
+</main>
+
+<script src="../sablon/date_harta.js"></script>
+<script src="date.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+let versiuneIncarcata = null;
+async function verificaVersiunea() {
+  try {
+    const r = await fetch("versiune.json?ts=" + Date.now(), { cache: "no-store" });
+    const v = await r.json();
+    if (versiuneIncarcata === null) { versiuneIncarcata = v.versiune; if (v.eroare) arataEroare(v.eroare); }
+    else if (v.versiune !== versiuneIncarcata) location.reload();
+  } catch (e) { }
+}
+function arataEroare(text) { const b = $("#banner"); b.style.display = "block"; b.innerHTML = "<b>Simularea nu a rulat</b>\n" + text.replace(/[&<]/g, c => c === "&" ? "&amp;" : "&lt;"); }
+setInterval(verificaVersiunea, 1500); verificaVersiunea();
+if (!window.P3SIM) throw new Error("încă nu există date: rulați python arata.py 1");
+
+const D = window.P3SIM, H = window.HARTA, PER = D.perechi, CIC = D.cicluri || [], NT = CIC.length;
+const C = {}; for (const n of ["road", "fail", "l2", "l3", "none", "prim", "muted", "bega"]) C[n] = getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim();
+const COS = Math.cos(45.75 * Math.PI / 180);
+const P = H.noduri.map(([lo, la]) => [lo * COS, -la]), proj = (lo, la) => [lo * COS, -la];
+const cv = $("#map"), cx = cv.getContext("2d");
+let W, Ht, dpr, view;
+function fit() {
+  dpr = window.devicePixelRatio || 1; W = cv.clientWidth; Ht = cv.clientHeight; cv.width = W * dpr; cv.height = Ht * dpr;
+  if (view) return;
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const s = 0.94 * Math.min(W / (x1 - x0), Ht / (y1 - y0));
+  view = { s, tx: (W - s * (x1 - x0)) / 2 - s * x0, ty: (Ht - s * (y1 - y0)) / 2 - s * y0 };
+}
+const X = x => x * view.s + view.tx, Y = y => y * view.s + view.ty;
+
+/* ------------------------------------------------------------------ starea la ciclul t
+   Pornim de la rutele principale (nivel 0) și aplicăm schimbările ciclurilor 1..t. */
+let t = 0, playing = false, sel = null;
+function stareaLa(tt) {
+  const ruta = PER.map(p => p.prim), nivel = PER.map(() => 0), cazute = [];
+  for (let k = 0; k < tt; k++) {
+    for (const e of CIC[k].cazute) cazute.push(e);
+    for (const [i, lv, r] of CIC[k].schimbari) { ruta[i] = r; nivel[i] = lv; }
+  }
+  return { ruta, nivel, cazute };
+}
+let S = stareaLa(0);
+
+function linie(r, col, lw, dash) {
+  if (!r || r.length < 2) return;
+  cx.strokeStyle = col; cx.lineWidth = lw; cx.setLineDash(dash || []); cx.beginPath();
+  r.forEach((n, k) => { const [x, y] = P[n]; k ? cx.lineTo(X(x), Y(y)) : cx.moveTo(X(x), Y(y)); }); cx.stroke(); cx.setLineDash([]);
+}
+function deseneaza() {
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = "#0a0e13"; cx.fillRect(0, 0, W, Ht);
+  cx.lineCap = "round"; cx.strokeStyle = C.road; cx.lineWidth = 1; cx.beginPath();
+  for (const [i, j] of H.muchii) { cx.moveTo(X(P[i][0]), Y(P[i][1])); cx.lineTo(X(P[j][0]), Y(P[j][1])); } cx.stroke();
+  if (D.mod === "recuperare") {
+    for (const [i, j] of S.cazute) { cx.strokeStyle = C.fail; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(X(P[i][0]), Y(P[i][1])); cx.lineTo(X(P[j][0]), Y(P[j][1])); cx.stroke(); }
+    cx.globalAlpha = 0.75;
+    PER.forEach((p, k) => { if (S.nivel[k] === 2) linie(S.ruta[k], C.l2, 1.8); else if (S.nivel[k] === 3) linie(S.ruta[k], C.l3, 1.8); });
+    cx.globalAlpha = 1;
+  }
+  cx.fillStyle = "#ff7aa8"; for (const [lo, la] of H.spitale) { const [x, y] = proj(lo, la); cx.fillRect(X(x) - 6, Y(y) - 2, 12, 4); cx.fillRect(X(x) - 2, Y(y) - 6, 4, 12); }
+  PER.forEach((p, k) => {
+    const [x, y] = P[p.o]; let col;
+    if (D.mod === "rezerve") col = p.rez ? C.l2 : C.fail;
+    else col = S.nivel[k] === -1 ? C.none : S.nivel[k] === 2 ? C.l2 : S.nivel[k] === 3 ? C.l3 : "#7d8a9b";
+    if (D.mod === "recuperare" && S.nivel[k] === -1) { cx.strokeStyle = col; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(X(x) - 5, Y(y) - 5); cx.lineTo(X(x) + 5, Y(y) + 5); cx.moveTo(X(x) + 5, Y(y) - 5); cx.lineTo(X(x) - 5, Y(y) + 5); cx.stroke(); return; }
+    cx.fillStyle = col; cx.beginPath(); cx.arc(X(x), Y(y), p.prio ? 5 : 3.2, 0, 7); cx.fill();
+    if (p.prio) { cx.strokeStyle = "#0a0e13"; cx.lineWidth = 1.5; cx.stroke(); }
+  });
+  if (sel !== null) {
+    const p = PER[sel];
+    linie(p.prim, C.prim, 3.5);
+    if (p.rez) linie(p.rez, C.l2, 3.5, [8, 6]);
+    if (D.mod === "recuperare" && S.nivel[sel] === 3) linie(S.ruta[sel], C.l3, 3.5, [2, 5]);
+    for (const n of [p.o, p.d]) { const [x, y] = P[n]; cx.strokeStyle = "#fff"; cx.lineWidth = 2; cx.beginPath(); cx.arc(X(x), Y(y), 8, 0, 7); cx.stroke(); }
+  }
+}
+
+/* ------------------------------------------------------------------ panourile */
+function legenda() {
+  const L = D.mod === "rezerve"
+    ? [["dot", C.l2, "origine cu rută de rezervă"], ["dot", C.fail, "origine FĂRĂ rezervă disjunctă"], ["line", C.prim, "ruta principală (perechea selectată)"], ["line", C.l2, "rezerva (punctat)"], ["cross", "#ff7aa8", "spital"]]
+    : [["line", C.fail, "stradă căzută"], ["line", C.l2, "pe rezervă (nivelul 2)"], ["line", C.l3, "drum recalculat (nivelul 3)"], ["dot", "#7d8a9b", "pe ruta principală, neafectată"], ["dot", C.none, "× fără serviciu"], ["cross", "#ff7aa8", "spital; puncte mari = perechi prioritare"]];
+  $("#legenda").innerHTML = "<h2>Legendă</h2>" + L.map(([k, c, txt]) => `<div><i class="${k === "line" ? "" : "dot"}" style="background:${c}"></i>${txt}</div>`).join("");
+}
+function info() {
+  if (sel === null) { $("#info").textContent = "nicio pereche selectată"; return; }
+  const p = PER[sel], niv = D.mod === "recuperare" ? S.nivel[sel] : null;
+  const txtNiv = { 0: "ruta principală", 2: "rezerva (nivelul 2)", 3: "drum recalculat (nivelul 3)", "-1": "fără serviciu" }[niv];
+  $("#info").innerHTML = `<b>${p.prio ? "pereche PRIORITARĂ, spre spital" : "pereche obișnuită"}</b><br>` +
+    `ruta principală: ${p.prim.length - 1} tronsoane, ${p.lprim} m<br>` +
+    (p.rez ? `rezerva: ${p.rez.length - 1} tronsoane, ${p.lrez} m (+${Math.round(100 * (p.lrez / p.lprim - 1))}%)` : "<b>fără rezervă disjunctă</b>") +
+    (niv !== null ? `<br>acum: <b>${txtNiv}</b>` : "");
+}
+const serie = CIC.map(c => [c.servite, c.prio]);
+function grafic() {
+  if (D.mod !== "recuperare") { $("#cardgrafic").style.display = "none"; $("#cardlog").style.display = "none"; return; }
+  const c = $("#chart"), g = c.getContext("2d"), w = c.clientWidth, h = c.clientHeight;
+  c.width = w * dpr; c.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const X2 = k => 30 + (w - 40) * k / Math.max(1, NT - 1), Y2 = v => 8 + (h - 24) * (1 - v / 100);
+  g.fillStyle = "#8b98a9"; g.font = "11px system-ui"; g.strokeStyle = "#222b36";
+  for (const v of [0, 50, 100]) { g.beginPath(); g.moveTo(30, Y2(v)); g.lineTo(w - 10, Y2(v)); g.stroke(); g.fillText(v + "%", 0, Y2(v) + 4); }
+  for (const [idx, col] of [[0, C.l2], [1, C.l3]]) { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); serie.forEach((s, k) => k ? g.lineTo(X2(k), Y2(s[idx])) : g.moveTo(X2(k), Y2(s[idx]))); g.stroke(); }
+  if (t > 0) { g.strokeStyle = "#fff"; g.lineWidth = 1; g.beginPath(); g.moveTo(X2(t - 1), 8); g.lineTo(X2(t - 1), h - 16); g.stroke(); }
+}
+function jurnal() {
+  const log = $("#log"); log.textContent = "";
+  for (let k = 0; k < t; k++) { const d = document.createElement("div"); d.textContent = `t=${CIC[k].t}: ${CIC[k].text}`; log.prepend(d); }
+}
+function actualizeaza() {
+  S = stareaLa(t); deseneaza(); info(); grafic(); jurnal();
+  $("#ciclu").textContent = D.mod === "recuperare" ? (t === 0 ? "înainte de defect" : `ciclul ${t}${CIC[t - 1].faza ? " · " + CIC[t - 1].faza : ""}`) : "";
+  $("#pct").textContent = t ? `${CIC[t - 1].servite.toFixed(1)}% · spitale ${CIC[t - 1].prio.toFixed(0)}%` : "100%";
+}
+
+/* ------------------------------------------------------------------ interacțiunea */
+let drag = null, last = 0, acc = 0;
+cv.addEventListener("wheel", e => { e.preventDefault(); const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = Math.exp(-e.deltaY * 0.0015);
+  view.tx = mx - (mx - view.tx) * k; view.ty = my - (my - view.ty) * k; view.s *= k; deseneaza(); }, { passive: false });
+cv.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty, moved: false }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e => {
+  const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true; view.tx = drag.tx + dx; view.ty = drag.ty + dy; deseneaza(); return; }
+  const k = aproape(mx, my), tip = $("#tip");
+  if (k === null) { tip.style.display = "none"; return; }
+  tip.style.display = "block"; tip.style.left = mx + 12 + "px"; tip.style.top = my + 12 + "px";
+  tip.textContent = `${PER[k].prio ? "prioritară · " : ""}${PER[k].rez ? "are rezervă" : "fără rezervă"} · click pentru rute`;
+});
+cv.addEventListener("pointerup", e => {
+  const r = cv.getBoundingClientRect();
+  if (drag && !drag.moved) { const k = aproape(e.clientX - r.left, e.clientY - r.top); sel = k; deseneaza(); info(); }
+  drag = null;
+});
+function aproape(mx, my) {
+  let best = null, bd = 9;
+  PER.forEach((p, k) => { const [x, y] = P[p.o], d = Math.hypot(X(x) - mx, Y(y) - my); if (d < bd) { bd = d; best = k; } });
+  return best;
+}
+function cadru(ts) {
+  const dt = Math.min(0.1, (ts - last) / 1000); last = ts;
+  if (playing && NT) { acc += dt * +$("#speed").value; if (acc >= 1) { acc = 0; t = Math.min(NT, t + 1); $("#timp").value = t; actualizeaza(); if (t === NT) { playing = false; $("#play").textContent = "▶ Pornește"; } } }
+  requestAnimationFrame(cadru);
+}
+$("#play").onclick = () => { if (t >= NT) t = 0; playing = !playing; $("#play").textContent = playing ? "❚❚ Pauză" : "▶ Pornește"; };
+$("#timp").max = NT; $("#timp").oninput = e => { t = +e.target.value; actualizeaza(); };
+if (D.mod !== "recuperare") $("#ctrl").style.display = "none";
+$("#desc").textContent = D.descriere;
+$("#stat").innerHTML = Object.entries(D.metrici || {}).map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join("");
+addEventListener("resize", () => { fit(); actualizeaza(); });
+fit(); legenda(); actualizeaza();
+if (D.mod === "recuperare") { playing = true; $("#play").textContent = "❚❚ Pauză"; }
+requestAnimationFrame(cadru);
+</script>
+</body>
+</html>
